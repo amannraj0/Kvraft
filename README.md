@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/amannraj0/kvraft/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amannraj0/kvraft/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/amannraj0/kvraft/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/amannraj0/kvraft/actions/workflows/codeql.yml/badge.svg"></a>
+  <a href="https://github.com/amannraj0/Kvraft/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amannraj0/Kvraft/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/amannraj0/Kvraft/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/amannraj0/Kvraft/actions/workflows/codeql.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab">
   <img alt="Go" src="https://img.shields.io/badge/go-1.24%2B-00add8">
   <img alt="Java 17+" src="https://img.shields.io/badge/java-17%2B-e76f00">
@@ -135,7 +135,7 @@ Correctness results are in [docs/TESTING.md](docs/TESTING.md). Chaos histories (
 **Requirements:** Python 3.12+, OpenSSL. Optional: Docker, Go 1.24+, Java 17+ with Maven.
 
 ```bash
-git clone https://github.com/amannraj0/kvraft && cd kvraft
+git clone https://github.com/amannraj0/Kvraft && cd kvraft
 make install          # pip install -e "server[dev,client]"
 make certs            # private CA + node-1..3, client-admin, reader-dashboard certificates
 make run-local        # 3-node TLS cluster on 127.0.0.1:7001-7003

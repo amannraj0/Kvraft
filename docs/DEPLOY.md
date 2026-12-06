@@ -55,7 +55,7 @@ You now have `kvraft-yourname.duckdns.org`.
 
 ```bash
 ssh ubuntu@<your-vm-ip>
-git clone https://github.com/amannraj0/kvraft && cd kvraft
+git clone https://github.com/amannraj0/Kvraft && cd kvraft
 sudo deploy/cloud/setup.sh kvraft-yourname.duckdns.org you@example.com
 ```
 
