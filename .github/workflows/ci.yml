@@ -175,6 +175,21 @@ jobs:
           image-ref: kvraft:latest
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: "1"
+          format: json
+          output: trivy.json
+          exit-code: "0"
+      - name: Fail on fixable HIGH/CRITICAL vulnerabilities
+        run: |
+          python - <<'PY'
+          import json, sys
+          found = []
+          for r in json.load(open("trivy.json")).get("Results", []):
+              for v in r.get("Vulnerabilities") or []:
+                  found.append(f"{v['VulnerabilityID']} {v['Severity']} {v['PkgName']} {v.get('InstalledVersion')} -> {v.get('FixedVersion')} ({r.get('Target')})")
+          for f in found:
+              print(f"::error title=Image vulnerability::{f}")
+          print(f"{len(found)} fixable HIGH/CRITICAL vulnerabilities")
+          sys.exit(1 if found else 0)
+          PY
       - if: failure()
         run: docker compose -f deploy/docker-compose.yml logs

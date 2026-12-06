@@ -17,7 +17,7 @@
   <a href="https://github.com/amannraj0/kvraft/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/amannraj0/kvraft/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/amannraj0/kvraft/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/amannraj0/kvraft/actions/workflows/codeql.yml/badge.svg"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-3776ab">
-  <img alt="Go" src="https://img.shields.io/badge/go-1.23%2B-00add8">
+  <img alt="Go" src="https://img.shields.io/badge/go-1.24%2B-00add8">
   <img alt="Java 17+" src="https://img.shields.io/badge/java-17%2B-e76f00">
   <img alt="Tests" src="https://img.shields.io/badge/tests-65%20passing-2ea44f">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/license-MIT-blue"></a>
@@ -132,7 +132,7 @@ Correctness results are in [docs/TESTING.md](docs/TESTING.md). Chaos histories (
 
 ## Quick start
 
-**Requirements:** Python 3.12+, OpenSSL. Optional: Docker, Go 1.23+, Java 17+ with Maven.
+**Requirements:** Python 3.12+, OpenSSL. Optional: Docker, Go 1.24+, Java 17+ with Maven.
 
 ```bash
 git clone https://github.com/amannraj0/kvraft && cd kvraft

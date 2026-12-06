@@ -8,13 +8,19 @@ COPY requirements.lock .
 RUN /venv/bin/pip install --require-hashes -r requirements.lock
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN /venv/bin/pip install --no-deps .
+RUN /venv/bin/pip install --no-deps . \
+ && /venv/bin/pip uninstall -y pip    # the runtime never installs anything
 
 # ---- runtime: minimal, non-root ---------------------------------------------
 FROM python:3.13-slim
 LABEL org.opencontainers.image.title="kvraft" \
       org.opencontainers.image.description="Fault-tolerant key-value store on Raft consensus" \
       org.opencontainers.image.licenses="MIT"
+# apply OS security updates and drop the base image's unused pip/setuptools
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall -y pip setuptools wheel
 RUN groupadd --system --gid 10001 kvraft \
  && useradd --system --uid 10001 --gid kvraft --no-create-home --shell /usr/sbin/nologin kvraft \
  && mkdir -p /data && chown kvraft:kvraft /data && chmod 0700 /data
