@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python server (${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -e ".[dev,client,dashboard]"
+      - name: Generated code is up to date
+        working-directory: .
+        run: make proto-py && git diff --exit-code -- server/src/kvraft/v1
+      - run: ruff check src tests
+      - run: ruff format --check src tests
+      - run: mypy src
+      - run: bandit -q -c pyproject.toml -r src
+      - run: pytest -q --durations=10
+      - name: Dependency vulnerability audit
+        run: pip-audit -r requirements.lock
+
+  dashboard:
+    name: Dashboard frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build          # type-check + production build (no source maps)
+      - name: No secrets, hashes, private IPs or source maps in the shipped bundle
+        run: npm run check:bundle
+
+  playground:
+    name: Browser playground
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: playground
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build   # stages Pyodide, checks the vendored wheel hash, type-checks, builds, scans
+
+  go:
+    name: Go client + tools
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: "31.1"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.5.1
+      - run: make proto-go
+      - working-directory: clients/go
+        run: |
+          go mod tidy
+          test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+          go vet ./...
+          go test -race ./...
+          go build -o bin/ ./cmd/...
+      - name: govulncheck
+        working-directory: clients/go
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          govulncheck ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go-binaries
+          path: clients/go/bin/
+
+  java:
+    name: Java client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - working-directory: clients/java
+        run: mvn -B verify
+
+  e2e:
+    name: Docker cluster end-to-end
+    runs-on: ubuntu-latest
+    needs: [python]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e "server[client]"
+      - run: make certs
+      - run: docker compose -f deploy/docker-compose.yml up --build -d
+      - name: Wait for a leader
+        run: |
+          for i in $(seq 1 30); do
+            kvraft-cli --ca deploy/certs/ca.pem --cert deploy/certs/client-admin.pem --key deploy/certs/client-admin.key \
+              --servers 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003 status | grep -q '"leader"' && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Writes, reads and leader failover
+        run: |
+          CLI="kvraft-cli --ca deploy/certs/ca.pem --cert deploy/certs/client-admin.pem --key deploy/certs/client-admin.key --servers 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003"
+          $CLI put greeting hello
+          test "$($CLI get greeting)" = "hello"
+          LEADER=$($CLI status | python -c "import json,sys; print(next(n['nodeId'] for n in json.load(sys.stdin) if n.get('role')=='leader'))")
+          echo "killing leader $LEADER"
+          docker compose -f deploy/docker-compose.yml stop "$LEADER"
+          sleep 2
+          test "$($CLI get greeting)" = "hello"
+          $CLI put after-failover ok
+          docker compose -f deploy/docker-compose.yml start "$LEADER"
+          sleep 3
+          $CLI status
+      - name: Read-only role cannot write
+        run: |
+          ! kvraft-cli --ca deploy/certs/ca.pem --cert deploy/certs/reader-dashboard.pem --key deploy/certs/reader-dashboard.key \
+              --servers 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003 put x y
+      - name: Dashboard image builds and serves with security headers
+        run: |
+          echo "KVRAFT_DASHBOARD_PASSWORD_HASH=$(python -c "from kvraft.dashboard.auth import hash_password; print(hash_password('ci-only-password-123'))")" > deploy/.env
+          pip install -e "server[dashboard]"
+          docker compose -f deploy/docker-compose.yml --profile dashboard up --build -d dashboard
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 2; done
+          curl -fsSI http://127.0.0.1:8080/ | grep -i "content-security-policy: default-src 'none'"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/cluster)" = "401"
+      - name: Container image vulnerability scan
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: kvraft:latest
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs

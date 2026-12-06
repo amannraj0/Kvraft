@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>KVRaft Playground: break a Raft cluster and watch it recover</title>
+    <meta name="description" content="Crash nodes, split the network and write data while a real Raft implementation (KVRaft, Python compiled to WebAssembly) keeps your data consistent. Runs entirely in your browser." />
+    <meta property="og:title" content="KVRaft Playground" />
+    <meta property="og:description" content="Break a Raft cluster in your browser and watch it recover." />
+    <meta property="og:image" content="/og.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>The KVRaft Playground needs JavaScript and WebAssembly.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

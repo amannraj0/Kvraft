@@ -1,0 +1,39 @@
+# KVRaft node configuration (Docker Compose cluster)
+node_id = "node-2"
+listen = "0.0.0.0:7000"
+data_dir = "/data"
+metrics_listen = "0.0.0.0:9100"
+fsync = true
+
+[peers]
+node-1 = "node-1:7000"
+node-2 = "node-2:7000"
+node-3 = "node-3:7000"
+
+# What clients outside Docker should dial (used in leader redirects).
+[client_addresses]
+node-1 = "127.0.0.1:7001"
+node-2 = "127.0.0.1:7002"
+node-3 = "127.0.0.1:7003"
+
+[security]
+rate_limit_rps = 5000
+rate_limit_burst = 10000
+max_concurrent_rpcs = 2048
+
+[security.tls]
+ca_file = "/certs/ca.pem"
+cert_file = "/certs/node-2.pem"
+key_file = "/certs/node-2.key"
+
+[raft]
+election_timeout_min = 0.3
+election_timeout_max = 0.6
+heartbeat_interval = 0.05
+rpc_timeout = 0.5
+snapshot_threshold = 10000
+
+[limits]
+max_key_bytes = 1024
+max_value_bytes = 1048576
+request_timeout = 5.0

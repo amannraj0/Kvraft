@@ -1,0 +1,27 @@
+{
+  "name": "kvraft-playground",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare-python": "node scripts/prepare-python.mjs",
+    "dev": "npm run prepare-python && vite",
+    "build": "npm run prepare-python && tsc -b && vite build && node scripts/check-bundle.mjs dist",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "pyodide": "314.0.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "fflate": "0.8.3",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

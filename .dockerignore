@@ -1,0 +1,12 @@
+# context for dashboard/Dockerfile (built from the repo root)
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+deploy/certs
+data
+server/tests
+server/src/kvraft/dashboard/static
+clients
+.git

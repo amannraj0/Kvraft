@@ -1,0 +1,148 @@
+# 3-node KVRaft cluster with mutual TLS.
+#
+#   make certs            # once: creates deploy/certs (private CA + node/client certs)
+#   docker compose -f deploy/docker-compose.yml up --build -d
+#   docker compose -f deploy/docker-compose.yml --profile monitoring up -d   # + Prometheus
+#
+# Client ports on the host: 7001-7003. Prometheus (monitoring profile): http://localhost:9090
+
+x-node: &node
+  build:
+    context: ../server
+  image: kvraft:latest
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=16m"]
+  depends_on:
+    certs-init:
+      condition: service_completed_successfully
+  networks: [kvraft]
+  deploy:
+    resources:
+      limits: { cpus: "1.0", memory: 512M }
+
+services:
+  # Copies certificates into a volume owned by the unprivileged runtime user
+  # (uid 10001) with keys readable only by that user.
+  certs-init:
+    image: kvraft:latest
+    build:
+      context: ../server
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for n in node-1 node-2 node-3; do
+          mkdir -p /certs/$$n
+          cp /src/ca.pem /src/$$n.pem /src/$$n.key /certs/$$n/
+        done
+        mkdir -p /certs/dashboard
+        cp /src/ca.pem /src/client-admin.pem /src/client-admin.key /certs/dashboard/
+        if [ -f /src/admin-dashboard.pem ]; then
+          cp /src/admin-dashboard.pem /src/admin-dashboard.key /certs/dashboard/
+        fi
+        chown -R 10001:10001 /certs
+        chmod 0500 /certs/* && chmod 0400 /certs/*/*
+    volumes:
+      - ./certs:/src:ro
+      - certs:/certs
+    network_mode: none
+
+  node-1:
+    <<: *node
+    hostname: node-1
+    volumes:
+      - ./config/node-1.toml:/etc/kvraft/node.toml:ro
+      - type: volume
+        source: certs
+        target: /certs
+        read_only: true
+        volume: { subpath: node-1 }
+      - node1-data:/data
+    ports: ["127.0.0.1:7001:7000"]
+
+  node-2:
+    <<: *node
+    hostname: node-2
+    volumes:
+      - ./config/node-2.toml:/etc/kvraft/node.toml:ro
+      - type: volume
+        source: certs
+        target: /certs
+        read_only: true
+        volume: { subpath: node-2 }
+      - node2-data:/data
+    ports: ["127.0.0.1:7002:7000"]
+
+  node-3:
+    <<: *node
+    hostname: node-3
+    volumes:
+      - ./config/node-3.toml:/etc/kvraft/node.toml:ro
+      - type: volume
+        source: certs
+        target: /certs
+        read_only: true
+        volume: { subpath: node-3 }
+      - node3-data:/data
+    ports: ["127.0.0.1:7003:7000"]
+
+  # Web dashboard (profile "dashboard"). Holds the cluster client certificate
+  # server-side; the browser gets only an HttpOnly session cookie.
+  #   make dashboard-password   # writes deploy/.env with the password hash
+  #   docker compose -f deploy/docker-compose.yml --profile dashboard up --build -d
+  #   open http://localhost:8080
+  dashboard:
+    profiles: [dashboard]
+    build:
+      context: ..
+      dockerfile: dashboard/Dockerfile
+    image: kvraft-dashboard:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=16m"]
+    depends_on:
+      certs-init:
+        condition: service_completed_successfully
+    env_file:          # KVRAFT_DASHBOARD_PASSWORD_HASH (git-ignored, see make dashboard-password)
+      - path: .env
+        required: false
+    environment:
+      KVRAFT_SERVERS: node-1:7000,node-2:7000,node-3:7000
+      KVRAFT_CA: /certs/ca.pem
+      KVRAFT_CERT: /certs/client-admin.pem
+      KVRAFT_KEY: /certs/client-admin.key
+      # Plain HTTP is acceptable only because the port is published on
+      # 127.0.0.1. Put a TLS reverse proxy in front for any other exposure.
+      KVRAFT_DASHBOARD_INSECURE_HTTP: "1"
+    volumes:
+      - type: volume
+        source: certs
+        target: /certs
+        read_only: true
+        volume: { subpath: dashboard }
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [kvraft]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    read_only: true
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [kvraft]
+
+networks:
+  kvraft: {}
+
+volumes:
+  certs: {}
+  node1-data: {}
+  node2-data: {}
+  node3-data: {}

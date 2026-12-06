@@ -1,0 +1,20 @@
+# Automatic HTTPS (Let's Encrypt) for the public KVRaft dashboard.
+{
+	email {$KVRAFT_ACME_EMAIL:admin@example.com}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$KVRAFT_DOMAIN} {
+	encode zstd gzip
+	# Live updates use Server-Sent Events: stream them without buffering.
+	reverse_proxy dashboard:8080 {
+		flush_interval -1
+	}
+	header -Server
+	log {
+		output stdout
+		format json
+	}
+}

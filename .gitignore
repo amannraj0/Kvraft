@@ -1,0 +1,39 @@
+# secrets: never commit keys or generated certificates
+deploy/certs/
+*.key
+*.pem
+*.srl
+
+# environment files hold the dashboard password hash
+.env
+*.env
+
+# build output
+playground/public/pyodide/
+playground/public/py/
+server/src/kvraft/dashboard/static/
+node_modules/
+dist/
+
+# runtime data
+data/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Go
+clients/go/bin/
+
+# Java
+clients/java/target/
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
