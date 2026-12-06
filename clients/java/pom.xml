@@ -101,7 +101,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.5.2</version>
+        <version>3.6.1</version>
       </plugin>
       <plugin>
         <!-- Runnable fat jar: java -jar target/kvraft-client-1.0.0-all.jar ... -->
