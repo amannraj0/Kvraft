@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # ---- build: install hash-pinned dependencies into a virtualenv -------------
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 RUN python -m venv /venv
@@ -12,7 +12,7 @@ RUN /venv/bin/pip install --no-deps . \
  && /venv/bin/pip uninstall -y pip    # the runtime never installs anything
 
 # ---- runtime: minimal, non-root ---------------------------------------------
-FROM python:3.13-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.title="kvraft" \
       org.opencontainers.image.description="Fault-tolerant key-value store on Raft consensus" \
       org.opencontainers.image.licenses="MIT"

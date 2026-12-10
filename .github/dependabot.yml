@@ -1,17 +1,23 @@
 version: 2
+# One grouped PR per ecosystem per month, so updates arrive as a few reviewable
+# PRs instead of a flood. Security fixes still open immediately.
 updates:
   - package-ecosystem: pip
     directory: /server
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups: { python-deps: { patterns: ["*"] } }
   - package-ecosystem: gomod
     directory: /clients/go
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups: { go-deps: { patterns: ["*"] } }
   - package-ecosystem: maven
     directory: /clients/java
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups: { java-deps: { patterns: ["*"] } }
   - package-ecosystem: docker
     directory: /server
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

@@ -13,9 +13,9 @@
   <properties>
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <grpc.version>1.76.0</grpc.version>
-    <protobuf.version>4.32.1</protobuf.version>
-    <junit.version>5.11.4</junit.version>
+    <grpc.version>1.86.0</grpc.version>
+    <protobuf.version>4.36.2</protobuf.version>
+    <junit.version>6.1.3</junit.version>
   </properties>
 
   <dependencyManagement>
@@ -101,13 +101,13 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.5.2</version>
+        <version>3.6.1</version>
       </plugin>
       <plugin>
         <!-- Runnable fat jar: java -jar target/kvraft-client-1.0.0-all.jar ... -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
-        <version>3.6.0</version>
+        <version>3.6.2</version>
         <executions>
           <execution>
             <phase>package</phase>
